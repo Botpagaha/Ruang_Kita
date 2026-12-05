@@ -3,11 +3,11 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../app_data.dart';
 import '../repository.dart';
+import 'bucket_screen.dart';
 import 'dates_screen.dart';
 import 'home_screen.dart';
 
-/// Kerangka layar utama dengan navigasi bawah.
-/// Beranda dan Tanggal sudah aktif (tahap 2); Bucket list menyusul di tahap 3.
+/// Kerangka layar utama dengan navigasi bawah: Beranda, Bucket list, Tanggal.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -39,10 +39,7 @@ class _HomeShellState extends State<HomeShell> {
   Widget build(BuildContext context) {
     final pages = <Widget>[
       HomeScreen(data: _data),
-      const _Placeholder(
-        icon: Icons.checklist,
-        text: 'Bucket list berdua\nakan tampil di sini (tahap 3).',
-      ),
+      BucketScreen(data: _data),
       DatesScreen(data: _data),
     ];
 
@@ -58,13 +55,15 @@ class _HomeShellState extends State<HomeShell> {
         ],
       ),
       body: pages[_index],
-      floatingActionButton: _index == 2
-          ? FloatingActionButton(
-              tooltip: 'Tambah tanggal penting',
-              onPressed: () => showDateForm(context, _data),
+      floatingActionButton: _index == 0
+          ? null
+          : FloatingActionButton(
+              tooltip: _index == 1 ? 'Tambah rencana' : 'Tambah tanggal penting',
+              onPressed: () => _index == 1
+                  ? showBucketForm(context, _data)
+                  : showDateForm(context, _data),
               child: const Icon(Icons.add),
-            )
-          : null,
+            ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
@@ -74,28 +73,6 @@ class _HomeShellState extends State<HomeShell> {
           NavigationDestination(icon: Icon(Icons.checklist), label: 'Bucket list'),
           NavigationDestination(
               icon: Icon(Icons.cake_outlined), selectedIcon: Icon(Icons.cake), label: 'Tanggal'),
-        ],
-      ),
-    );
-  }
-}
-
-class _Placeholder extends StatelessWidget {
-  const _Placeholder({required this.icon, required this.text});
-
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.primary;
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 48, color: color),
-          const SizedBox(height: 12),
-          Text(text, textAlign: TextAlign.center),
         ],
       ),
     );

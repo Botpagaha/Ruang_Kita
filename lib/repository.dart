@@ -33,6 +33,23 @@ class Repository {
     await _db.from('important_dates').delete().eq('id', id);
   }
 
+  Future<List<BucketItem>> fetchBucketItems() async {
+    final rows = await _db.from('bucket_items').select().order('created_at', ascending: false);
+    return rows.map(BucketItem.fromMap).toList();
+  }
+
+  Future<void> insertBucketItem(BucketItem i) async {
+    await _db.from('bucket_items').insert(i.toMap());
+  }
+
+  Future<void> updateBucketItem(BucketItem i) async {
+    await _db.from('bucket_items').update(i.toMap()).eq('id', i.id!);
+  }
+
+  Future<void> deleteBucketItem(String id) async {
+    await _db.from('bucket_items').delete().eq('id', id);
+  }
+
   Future<void> saveStartDate(DateTime d) =>
       setSetting('relationship_start_date', toIsoDate(d));
 }

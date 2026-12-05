@@ -27,6 +27,72 @@ class ImportantDate {
       };
 }
 
+/// Kategori bucket list: kunci di database -> label di layar.
+const bucketCategoryLabels = <String, String>{
+  'tempat': 'Tempat',
+  'makanan': 'Makanan',
+  'film': 'Film',
+  'lainnya': 'Lainnya',
+};
+
+String? _nullIfBlank(String? s) => (s == null || s.trim().isEmpty) ? null : s.trim();
+
+/// Satu rencana di bucket list.
+class BucketItem {
+  const BucketItem({
+    this.id,
+    required this.title,
+    this.category = 'lainnya',
+    this.notes,
+    this.done = false,
+    this.completedAt,
+    this.memoryNote,
+  });
+
+  final String? id;
+  final String title;
+  final String category;
+  final String? notes;
+  final bool done;
+  final DateTime? completedAt;
+  final String? memoryNote;
+
+  factory BucketItem.fromMap(Map<String, dynamic> m) {
+    final category = m['category'] as String?;
+    final completed = m['completed_at'] as String?;
+    return BucketItem(
+      id: m['id'] as String,
+      title: m['title'] as String,
+      category: bucketCategoryLabels.containsKey(category) ? category! : 'lainnya',
+      notes: m['notes'] as String?,
+      done: m['status'] == 'terlaksana',
+      completedAt: completed == null ? null : parseIsoDate(completed),
+      memoryNote: m['memory_note'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toMap() => {
+        'title': title,
+        'category': category,
+        'notes': _nullIfBlank(notes),
+        'status': done ? 'terlaksana' : 'belum',
+        'completed_at': done && completedAt != null ? toIsoDate(completedAt!) : null,
+        'memory_note': _nullIfBlank(memoryNote),
+      };
+
+  /// Salinan dengan status baru. Menandai terlaksana mempertahankan tanggal
+  /// yang sudah ada (atau memakai [today]); membatalkan menghapus tanggalnya.
+  BucketItem withDone(bool value, DateTime today) => BucketItem(
+        id: id,
+        title: title,
+        category: category,
+        notes: notes,
+        done: value,
+        completedAt: value ? (completedAt ?? today) : null,
+        memoryNote: memoryNote,
+      );
+}
+
 /// Satu tanggal penting beserta kemunculan terdekatnya.
 class UpcomingDate {
   const UpcomingDate({

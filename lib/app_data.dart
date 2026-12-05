@@ -12,6 +12,7 @@ class AppData extends ChangeNotifier {
 
   DateTime? startDate;
   List<ImportantDate> dates = [];
+  List<BucketItem> bucketItems = [];
   bool loading = true;
   String? error;
 
@@ -36,9 +37,11 @@ class AppData extends ChangeNotifier {
     try {
       final settings = await _repo.fetchSettings();
       final rows = await _repo.fetchImportantDates();
+      final items = await _repo.fetchBucketItems();
       final raw = settings['relationship_start_date'];
       startDate = raw == null ? null : parseIsoDate(raw);
       dates = rows;
+      bucketItems = items;
     } catch (_) {
       error = 'Gagal memuat data. Periksa koneksi internet, lalu coba lagi.';
     }
@@ -56,7 +59,42 @@ class AppData extends ChangeNotifier {
     return [...ahead, ...past];
   }
 
+  /// Item bucket list menurut status. Yang belum: terbaru dulu (urutan dari server).
+  /// Yang terlaksana: tanggal terlaksana terbaru dulu.
+  List<BucketItem> itemsWhere({required bool done}) {
+    final list = bucketItems.where((i) => i.done == done).toList();
+    if (done) {
+      list.sort((a, b) {
+        final da = a.completedAt, db = b.completedAt;
+        if (da == null && db == null) return 0;
+        if (da == null) return 1;
+        if (db == null) return -1;
+        return db.compareTo(da);
+      });
+    }
+    return list;
+  }
+
   // Fungsi simpan melempar galat bila gagal; layar yang memanggil menampilkannya.
+
+  Future<void> saveItem(BucketItem i) async {
+    if (i.id == null) {
+      await _repo.insertBucketItem(i);
+    } else {
+      await _repo.updateBucketItem(i);
+    }
+    await load();
+  }
+
+  Future<void> setItemDone(BucketItem i, bool done, DateTime today) async {
+    await _repo.updateBucketItem(i.withDone(done, today));
+    await load();
+  }
+
+  Future<void> deleteItem(String id) async {
+    await _repo.deleteBucketItem(id);
+    await load();
+  }
 
   Future<void> saveStartDate(DateTime d) async {
     await _repo.saveStartDate(d);
