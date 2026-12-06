@@ -13,6 +13,12 @@ class AppData extends ChangeNotifier {
   DateTime? startDate;
   List<ImportantDate> dates = [];
   List<BucketItem> bucketItems = [];
+
+  /// Pesan pembuka dari tabel settings. [welcomeSeen] bernilai true sampai data
+  /// selesai dimuat, supaya layar pembuka tidak muncul sebelum waktunya.
+  String? welcomeMessage;
+  bool welcomeSeen = true;
+
   bool loading = true;
   String? error;
 
@@ -42,6 +48,9 @@ class AppData extends ChangeNotifier {
       startDate = raw == null ? null : parseIsoDate(raw);
       dates = rows;
       bucketItems = items;
+      welcomeMessage = settings['welcome_message'];
+      final uid = _repo.currentUserId;
+      welcomeSeen = uid == null || settings.containsKey('welcome_seen:$uid');
     } catch (_) {
       error = 'Gagal memuat data. Periksa koneksi internet, lalu coba lagi.';
     }
@@ -94,6 +103,15 @@ class AppData extends ChangeNotifier {
   Future<void> deleteItem(String id) async {
     await _repo.deleteBucketItem(id);
     await load();
+  }
+
+  /// Menandai pesan pembuka sudah dibaca oleh akun yang sedang masuk.
+  Future<void> markWelcomeSeen() async {
+    final uid = _repo.currentUserId;
+    if (uid == null) return;
+    await _repo.setSetting('welcome_seen:$uid', '1');
+    welcomeSeen = true;
+    notifyListeners();
   }
 
   Future<void> saveStartDate(DateTime d) async {

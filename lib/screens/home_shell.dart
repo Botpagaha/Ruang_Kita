@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../app_data.dart';
+import '../models.dart';
 import '../repository.dart';
 import 'bucket_screen.dart';
 import 'dates_screen.dart';
 import 'home_screen.dart';
+import 'welcome_screen.dart';
 
 /// Kerangka layar utama dengan navigasi bawah: Beranda, Bucket list, Tanggal.
 class HomeShell extends StatefulWidget {
@@ -24,7 +26,31 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void initState() {
     super.initState();
-    _data.load();
+    _start();
+  }
+
+  Future<void> _start() async {
+    await _data.load();
+    if (!mounted) return;
+    // Pesan pembuka tampil otomatis sekali per akun, dan hanya jika sudah diisi.
+    if (_data.error == null &&
+        !_data.welcomeSeen &&
+        isRealWelcomeMessage(_data.welcomeMessage)) {
+      await _showWelcome(markSeen: true);
+    }
+  }
+
+  Future<void> _showWelcome({required bool markSeen}) {
+    final text = _data.welcomeMessage?.trim() ?? '';
+    return Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) => WelcomeScreen(
+          message: text.isEmpty ? 'Pesan pembuka belum diisi.' : text,
+          onContinue: markSeen ? _data.markWelcomeSeen : null,
+        ),
+      ),
+    );
   }
 
   @override
@@ -47,6 +73,12 @@ class _HomeShellState extends State<HomeShell> {
       appBar: AppBar(
         title: Text(_titles[_index]),
         actions: [
+          if (_index == 0)
+            IconButton(
+              tooltip: 'Pesan pembuka',
+              icon: const Icon(Icons.mail_outline),
+              onPressed: () => _showWelcome(markSeen: false),
+            ),
           IconButton(
             tooltip: 'Keluar',
             icon: const Icon(Icons.logout),

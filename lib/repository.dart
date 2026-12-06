@@ -7,6 +7,8 @@ import 'models.dart';
 class Repository {
   SupabaseClient get _db => Supabase.instance.client;
 
+  String? get currentUserId => _db.auth.currentUser?.id;
+
   Future<Map<String, String>> fetchSettings() async {
     final rows = await _db.from('settings').select();
     return {for (final r in rows) r['key'] as String: r['value'] as String};

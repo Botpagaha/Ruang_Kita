@@ -27,6 +27,13 @@ class ImportantDate {
       };
 }
 
+/// Teks bawaan di tabel settings (dari schema.sql). Selama pesan pembuka
+/// masih berawalan ini, layar pembuka tidak ditampilkan otomatis.
+const welcomePlaceholderPrefix = 'Isi pesan pembukamu';
+
+bool isRealWelcomeMessage(String? m) =>
+    m != null && m.trim().isNotEmpty && !m.trim().startsWith(welcomePlaceholderPrefix);
+
 /// Kategori bucket list: kunci di database -> label di layar.
 const bucketCategoryLabels = <String, String>{
   'tempat': 'Tempat',
